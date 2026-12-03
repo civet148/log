@@ -36,7 +36,6 @@ type Logger interface {
 // LoggerImpl Logger接口的实现
 type LoggerImpl struct {
 	outputManager *OutputManager
-	options       *logOptions
 	isClosed      int32
 	mu            sync.RWMutex
 }
@@ -52,9 +51,7 @@ func getDefaultLogger() *LoggerImpl {
 		defaultLogger, err = NewLogger(withSkipCallerNum(5))
 		if err != nil {
 			// 如果创建失败，创建一个最基本的logger
-			defaultLogger = &LoggerImpl{
-				options: options,
-			}
+			defaultLogger = &LoggerImpl{}
 			// 尝试创建一个基本的输出管理器
 			if manager, err := NewOutputManager(options); err == nil {
 				defaultLogger.outputManager = manager
@@ -97,7 +94,6 @@ func NewLogger(opts ...Option) (*LoggerImpl, error) {
 
 	return &LoggerImpl{
 		outputManager: outputManager,
-		options:       loggerOptions,
 	}, nil
 }
 
@@ -185,7 +181,7 @@ func (l *LoggerImpl) WithFields(fields ...any) {
 	defer l.mu.Unlock()
 	for i, v := range fields {
 		if i%2 == 0 && i+1 < len(fields) {
-			l.options.fields[strings.TrimSpace(fmt.Sprint(v))] = fields[i+1]
+			options.fields[strings.TrimSpace(fmt.Sprint(v))] = fields[i+1]
 		}
 	}
 }
@@ -400,9 +396,9 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 	}
 	// 创建日志元数据
 	var metadata *LogMetadata
-	if l.options.jsonFormatter && len(args) > 0 {
+	if options.jsonFormatter && len(args) > 0 {
 		// JSON级别特殊处理
-		metadata = newLogMetadata(level, "", l.options)
+		metadata = newLogMetadata(level, "", options)
 		// 将参数序列化为JSON字符串存储在msg字段中
 		if len(args) == 1 {
 			arg := args[0]
@@ -425,7 +421,7 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 			}
 		}
 	} else {
-		metadata = newLogMetadata(level, message, l.options)
+		metadata = newLogMetadata(level, message, options)
 	}
 
 	// 写入日志
@@ -438,7 +434,7 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 
 // isLevelEnabled 检查日志级别是否启用
 func (l *LoggerImpl) isLevelEnabled(level int) bool {
-	return level >= l.options.level
+	return level >= options.level
 }
 
 // Close 关闭logger
@@ -462,7 +458,7 @@ func (l *LoggerImpl) SetLevel(level int) {
 	defer l.mu.Unlock()
 
 	if level >= LevelTrace {
-		l.options.level = level
+		options.level = level
 	}
 }
 
@@ -471,7 +467,7 @@ func (l *LoggerImpl) GetLevel() int {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 
-	return l.options.level
+	return options.level
 }
 
 // SetOptions 更新logger配置
@@ -481,7 +477,7 @@ func (l *LoggerImpl) SetOptions(opts ...Option) error {
 
 	// 应用选项
 	for _, opt := range opts {
-		opt(l.options)
+		opt(options)
 	}
 
 	// 重新创建输出管理器
@@ -490,7 +486,7 @@ func (l *LoggerImpl) SetOptions(opts ...Option) error {
 	}
 
 	var err error
-	l.outputManager, err = NewOutputManager(l.options)
+	l.outputManager, err = NewOutputManager(options)
 	return err
 }
 

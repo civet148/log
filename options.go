@@ -1,11 +1,5 @@
 package log
 
-import (
-	"fmt"
-	"strconv"
-	"strings"
-)
-
 type SizeMB = int
 
 type LogLevel = int
@@ -63,7 +57,7 @@ func SetOptions(opts ...Option) {
 	}
 }
 
-func SetLevel(level any) {
+func SetLevel(level LogLevel) {
 	opf := WithLevel(level)
 	opf(options)
 }
@@ -122,32 +116,9 @@ func EnableShowStack(levels ...int) {
 
 type Option func(*logOptions)
 
-func WithLevel(level any) Option {
+func WithLevel(level LogLevel) Option {
 	return func(o *logOptions) {
-		var nLevel int
-		switch level.(type) {
-		case string:
-			strLevel := strings.ToLower(level.(string))
-			switch strLevel {
-			case "t", "trace":
-				nLevel = LevelTrace
-			case "d", "debug":
-				nLevel = LevelDebug
-			case "i", "info":
-				nLevel = LevelInfo
-			case "w", "warn", "warning":
-				nLevel = LevelWarn
-			case "e", "error":
-				nLevel = LevelError
-			case "f", "fatal":
-				nLevel = LevelFatal
-			}
-		case int8, int16, int, int32, int64, uint8, uint16, uint, uint32, uint64:
-			nLevel, _ = strconv.Atoi(fmt.Sprintf("%v", level))
-		default:
-			nLevel = LevelInfo
-		}
-		o.level = nLevel
+		o.level = level
 	}
 }
 

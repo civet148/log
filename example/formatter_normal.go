@@ -8,7 +8,7 @@ import (
 )
 
 func init() {
-	log.SetLevel(log.LevelTrace)
+	log.SetLevel(log.LevelDebug)
 	log.EnableShowStack(log.LevelError, log.LevelFatal)
 }
 
@@ -34,7 +34,7 @@ func main() {
 	user := "Alice"
 	count := 42
 	log.Infof("用户 %s 已登录，当前在线用户数: %d", user, count)
-	log.Debugf("调试信息: %v", map[string]int{"connections": count})
+	log.Debugf("调试信息map: %v", map[string]int{"connections": count})
 	fmt.Println()
 
 	// 3. JSON日志输出

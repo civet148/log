@@ -10,7 +10,7 @@ import (
 
 func init() {
 	log.SetOptions(
-		log.WithLevel(log.LevelDebug),
+		log.WithLevel(log.LevelWarn),
 		log.WithJsonFormatter(),
 		log.WithLogFile("output-json.log"),
 		log.WithShowStack(log.LevelWarn, log.LevelError, log.LevelFatal),
