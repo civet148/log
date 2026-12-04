@@ -53,7 +53,7 @@ func getDefaultLogger() *LoggerImpl {
 			// 如果创建失败，创建一个最基本的logger
 			defaultLogger = &LoggerImpl{}
 			// 尝试创建一个基本的输出管理器
-			if manager, err := NewOutputManager(defaultLogger.getOptions()); err == nil {
+			if manager, err := NewOutputManager(defaultLogger.GetOptions()); err == nil {
 				defaultLogger.outputManager = manager
 			}
 		}
@@ -173,8 +173,30 @@ func Panicf(format string, args ...any) {
 
 // LoggerImpl的方法实现
 
-func (l *LoggerImpl) getOptions() *logOptions {
+func (l *LoggerImpl) GetOptions() *logOptions {
+	l.mu.RLock()
+	defer l.mu.RUnlock()
 	return l.outputManager.options
+}
+
+// SetOptions 更新logger配置
+func (l *LoggerImpl) SetOptions(opts ...Option) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	// 应用选项
+	for _, opt := range opts {
+		opt(l.GetOptions())
+	}
+
+	// 重新创建输出管理器
+	if l.outputManager != nil {
+		l.outputManager.Close()
+	}
+
+	var err error
+	l.outputManager, err = NewOutputManager(l.GetOptions())
+	return err
 }
 
 func (l *LoggerImpl) WithFields(fields ...any) {
@@ -182,7 +204,7 @@ func (l *LoggerImpl) WithFields(fields ...any) {
 	defer l.mu.Unlock()
 	for i, v := range fields {
 		if i%2 == 0 && i+1 < len(fields) {
-			l.getOptions().fields[strings.TrimSpace(fmt.Sprint(v))] = fields[i+1]
+			l.GetOptions().fields[strings.TrimSpace(fmt.Sprint(v))] = fields[i+1]
 		}
 	}
 }
@@ -397,9 +419,9 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 	}
 	// 创建日志元数据
 	var metadata *LogMetadata
-	if l.getOptions().jsonFormatter && len(args) > 0 {
+	if l.GetOptions().jsonFormatter && len(args) > 0 {
 		// JSON级别特殊处理
-		metadata = newLogMetadata(level, "", l.getOptions())
+		metadata = newLogMetadata(level, "", l.GetOptions())
 		// 将参数序列化为JSON字符串存储在msg字段中
 		if len(args) == 1 {
 			arg := args[0]
@@ -422,7 +444,7 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 			}
 		}
 	} else {
-		metadata = newLogMetadata(level, message, l.getOptions())
+		metadata = newLogMetadata(level, message, l.GetOptions())
 	}
 
 	// 写入日志
@@ -435,7 +457,7 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 
 // isLevelEnabled 检查日志级别是否启用
 func (l *LoggerImpl) isLevelEnabled(level int) bool {
-	return level >= l.getOptions().level
+	return level >= l.GetOptions().level
 }
 
 // Close 关闭logger
@@ -459,7 +481,7 @@ func (l *LoggerImpl) SetLevel(level int) {
 	defer l.mu.Unlock()
 
 	if level >= LevelTrace {
-		l.getOptions().level = level
+		l.GetOptions().level = level
 	}
 }
 
@@ -468,27 +490,7 @@ func (l *LoggerImpl) GetLevel() int {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 
-	return l.getOptions().level
-}
-
-// SetOptions 更新logger配置
-func (l *LoggerImpl) SetOptions(opts ...Option) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-
-	// 应用选项
-	for _, opt := range opts {
-		opt(l.getOptions())
-	}
-
-	// 重新创建输出管理器
-	if l.outputManager != nil {
-		l.outputManager.Close()
-	}
-
-	var err error
-	l.outputManager, err = NewOutputManager(l.getOptions())
-	return err
+	return l.GetOptions().level
 }
 
 // GetLevelName 获取级别名称

@@ -39,63 +39,63 @@ type logOptions struct {
 
 func SetOptions(opts ...Option) {
 	for _, opt := range opts {
-		opt(getDefaultLogger().getOptions())
+		opt(getDefaultLogger().GetOptions())
 	}
 }
 
 func SetLevel(level LogLevel) {
 	opf := WithLevel(level)
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func SetFileSize(size SizeMB) {
 	opf := WithFileSize(size)
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func SetMaxBackups(maxBackups int) {
 	opf := WithMaxBackups(maxBackups)
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func SetJsonFormatter() {
 	opf := WithJsonFormatter()
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func SetFileName(filePath string) {
 	opf := WithLogFile(filePath)
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func DisableColor() {
 	opf := WithDisableColor()
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func DisableProcess() {
 	opf := WithDisableProcess()
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func DisableRouine() {
 	opf := WithDisableRoutine()
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func DisableCaller() {
 	opf := WithDisableCaller()
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func DisableConsole() {
 	opf := WithDisableConsole()
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 func EnableShowStack(levels ...int) {
 	opf := WithShowStack(levels...)
-	opf(getDefaultLogger().getOptions())
+	opf(getDefaultLogger().GetOptions())
 }
 
 /* --------------------------------------------------------------------------------------------------- */
