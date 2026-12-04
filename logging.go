@@ -48,14 +48,14 @@ var once sync.Once
 func getDefaultLogger() *LoggerImpl {
 	once.Do(func() {
 		var err error
-		defaultLogger, err = NewLogger(withSkipCallerNum(5))
+		defaultLogger, err = NewLogger(withSkipCallerNum(5), WithDefault())
 		if err != nil {
 			// 如果创建失败，创建一个最基本的logger
 			defaultLogger = &LoggerImpl{}
-			// 尝试创建一个基本的输出管理器
-			if manager, err := NewOutputManager(options); err == nil {
-				defaultLogger.outputManager = manager
-			}
+			//// 尝试创建一个基本的输出管理器
+			//if manager, err := NewOutputManager(defaultLogger); err == nil {
+			//	defaultLogger.outputManager = manager
+			//}
 		}
 	})
 	return defaultLogger
@@ -65,27 +65,24 @@ func getDefaultLogger() *LoggerImpl {
 func NewLogger(opts ...Option) (*LoggerImpl, error) {
 	// 复制全局配置
 	loggerOptions := &logOptions{
-		level:           options.level,
-		logFilePath:     options.logFilePath,
-		logFileSize:     options.logFileSize,
-		maxBackups:      options.maxBackups,
-		disableConsole:  options.disableConsole,
-		showProcess:     options.showProcess,
-		showRoutine:     options.showRoutine,
-		showCaller:      options.showCaller,
-		showColor:       options.showColor,
-		showStack:       options.showStack,
-		skipCallerNum:   options.skipCallerNum,
-		jsonFormatter:   options.jsonFormatter,
-		fields:          options.fields,
-		showStackLevels: options.showStackLevels,
+		level:          LevelInfo,
+		showColor:      true,
+		showProcess:    false,
+		showRoutine:    true,
+		showCaller:     true,
+		disableConsole: false,
+		logFileSize:    DefaultFileSize,
+		maxBackups:     DefaultMaxBackups,
+		skipCallerNum:  4,
+		jsonFormatter:  false,
+		showStack:      false,
+		fields:         make(map[string]any),
 	}
 
 	// 应用选项
-	for _, opt := range opts {
-		opt(loggerOptions)
+	for _, op := range opts {
+		op(loggerOptions)
 	}
-
 	// 创建输出管理器
 	outputManager, err := NewOutputManager(loggerOptions)
 	if err != nil {
@@ -176,12 +173,16 @@ func Panicf(format string, args ...any) {
 
 // LoggerImpl的方法实现
 
+func (l *LoggerImpl) getOptions() *logOptions {
+	return l.outputManager.options
+}
+
 func (l *LoggerImpl) WithFields(fields ...any) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	for i, v := range fields {
 		if i%2 == 0 && i+1 < len(fields) {
-			options.fields[strings.TrimSpace(fmt.Sprint(v))] = fields[i+1]
+			l.getOptions().fields[strings.TrimSpace(fmt.Sprint(v))] = fields[i+1]
 		}
 	}
 }
@@ -396,9 +397,9 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 	}
 	// 创建日志元数据
 	var metadata *LogMetadata
-	if options.jsonFormatter && len(args) > 0 {
+	if l.getOptions().jsonFormatter && len(args) > 0 {
 		// JSON级别特殊处理
-		metadata = newLogMetadata(level, "", options)
+		metadata = newLogMetadata(level, "", l.getOptions())
 		// 将参数序列化为JSON字符串存储在msg字段中
 		if len(args) == 1 {
 			arg := args[0]
@@ -421,7 +422,7 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 			}
 		}
 	} else {
-		metadata = newLogMetadata(level, message, options)
+		metadata = newLogMetadata(level, message, l.getOptions())
 	}
 
 	// 写入日志
@@ -434,7 +435,7 @@ func (l *LoggerImpl) logWithLevel(level int, format any, args ...any) string {
 
 // isLevelEnabled 检查日志级别是否启用
 func (l *LoggerImpl) isLevelEnabled(level int) bool {
-	return level >= options.level
+	return level >= l.getOptions().level
 }
 
 // Close 关闭logger
@@ -458,7 +459,7 @@ func (l *LoggerImpl) SetLevel(level int) {
 	defer l.mu.Unlock()
 
 	if level >= LevelTrace {
-		options.level = level
+		l.getOptions().level = level
 	}
 }
 
@@ -467,7 +468,7 @@ func (l *LoggerImpl) GetLevel() int {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 
-	return options.level
+	return l.getOptions().level
 }
 
 // SetOptions 更新logger配置
@@ -477,7 +478,7 @@ func (l *LoggerImpl) SetOptions(opts ...Option) error {
 
 	// 应用选项
 	for _, opt := range opts {
-		opt(options)
+		opt(l.getOptions())
 	}
 
 	// 重新创建输出管理器
@@ -486,7 +487,7 @@ func (l *LoggerImpl) SetOptions(opts ...Option) error {
 	}
 
 	var err error
-	l.outputManager, err = NewOutputManager(options)
+	l.outputManager, err = NewOutputManager(l.getOptions())
 	return err
 }
 

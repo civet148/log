@@ -63,7 +63,7 @@ func newLogMetadata(level int, message string, opts *logOptions) *LogMetadata {
 	}
 
 	// 设置调用者信息
-	if opts.showCaller && opts.skipCallerNum > 0 {
+	if opts.showCaller && opts.skipCallerNum > 1 {
 		metadata.Caller = getCaller(opts.skipCallerNum)
 	}
 	if opts.showStack {
@@ -92,7 +92,7 @@ func newJSONLogEntry(args []interface{}, opts *logOptions) *JSONLogEntry {
 	}
 
 	// 设置调用者信息
-	if opts.showCaller && opts.skipCallerNum > 0 {
+	if opts.showCaller && opts.skipCallerNum > 1 {
 		entry.Caller = getCaller(opts.skipCallerNum)
 	}
 

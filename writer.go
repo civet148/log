@@ -31,7 +31,7 @@ type OutputManager struct {
 	consoleWriter *ConsoleWriter
 	fileWriter    *FileWriter
 	jsonWriter    *JSONWriter
-	config        *logOptions
+	options       *logOptions
 	mu            sync.RWMutex
 }
 
@@ -65,24 +65,24 @@ type BufferedWriter struct {
 }
 
 // NewOutputManager 创建输出管理器
-func NewOutputManager(config *logOptions) (*OutputManager, error) {
+func NewOutputManager(options *logOptions) (*OutputManager, error) {
 	manager := &OutputManager{
-		config: config,
+		options: options,
 	}
 
 	var err error
 
 	// 创建终端输出器
-	if !config.disableConsole {
-		manager.consoleWriter, err = NewConsoleWriter(os.Stdout, config)
+	if !options.disableConsole {
+		manager.consoleWriter, err = NewConsoleWriter(os.Stdout, options)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create console writer: %w", err)
 		}
 	}
 
 	// 创建文件输出器
-	if config.logFilePath != "" {
-		manager.fileWriter, err = NewFileWriter(config)
+	if options.logFilePath != "" {
+		manager.fileWriter, err = NewFileWriter(options)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create file writer: %w", err)
 		}
@@ -90,10 +90,10 @@ func NewOutputManager(config *logOptions) (*OutputManager, error) {
 
 	// 创建JSON输出器
 	var jsonOutputs []io.Writer
-	if !config.disableConsole {
+	if !options.disableConsole {
 		jsonOutputs = append(jsonOutputs, os.Stdout)
 	}
-	if config.logFilePath != "" && manager.fileWriter != nil {
+	if options.logFilePath != "" && manager.fileWriter != nil {
 		jsonOutputs = append(jsonOutputs, &fileWriterAdapter{manager.fileWriter})
 	}
 
@@ -112,7 +112,7 @@ func (om *OutputManager) Write(level int, message string, metadata *LogMetadata)
 	var errors []error
 
 	// 如果设置了jsonFormatter选项，则所有级别都采用JSON格式输出
-	if om.config.jsonFormatter {
+	if om.options.jsonFormatter {
 		// 创建JSON格式化器
 		jsonFormatter := NewJSONFormatter(false)
 
@@ -143,9 +143,9 @@ func (om *OutputManager) Write(level int, message string, metadata *LogMetadata)
 	}
 
 	// JSON级别特殊处理
-	if om.config.jsonFormatter {
+	if om.options.jsonFormatter {
 		if om.jsonWriter != nil {
-			if err := om.jsonWriter.WriteJSON(metadata.Message); err != nil {
+			if err := om.jsonWriter.WriteJSON(metadata.Message, om.options); err != nil {
 				errors = append(errors, fmt.Errorf("json writer error: %w", err))
 			}
 		}
@@ -274,7 +274,7 @@ func NewJSONWriter(outputs []io.Writer) *JSONWriter {
 }
 
 // WriteJSON 写入JSON数据
-func (jw *JSONWriter) WriteJSON(data interface{}) error {
+func (jw *JSONWriter) WriteJSON(data interface{}, options *logOptions) error {
 	jw.mu.Lock()
 	defer jw.mu.Unlock()
 
@@ -312,9 +312,9 @@ func (jw *JSONWriter) WriteJSON(data interface{}) error {
 }
 
 // Write 实现Writer接口
-func (jw *JSONWriter) Write(level int, formattedMessage string) error {
+func (jw *JSONWriter) Write(level int, formattedMessage string, options *logOptions) error {
 	// JSON Writer主要通过WriteJSON方法使用
-	return jw.WriteJSON(formattedMessage)
+	return jw.WriteJSON(formattedMessage, options)
 }
 
 // Close 关闭JSON输出器

@@ -34,88 +34,79 @@ type logOptions struct {
 	showStack       bool           //打印错误时输出调用栈
 	fields          map[string]any //日志字段
 	showStackLevels []int          //输出调用栈的日志级别
-}
-
-var options = &logOptions{
-	level:          LevelInfo,
-	showColor:      true,
-	showProcess:    false,
-	showRoutine:    true,
-	showCaller:     true,
-	disableConsole: false,
-	logFileSize:    DefaultFileSize,
-	maxBackups:     DefaultMaxBackups,
-	skipCallerNum:  4,
-	jsonFormatter:  false,
-	showStack:      false,
-	fields:         make(map[string]any),
+	isDefault       bool           //是否为默认日志对象
 }
 
 func SetOptions(opts ...Option) {
 	for _, opt := range opts {
-		opt(options)
+		opt(getDefaultLogger().getOptions())
 	}
 }
 
 func SetLevel(level LogLevel) {
 	opf := WithLevel(level)
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func SetFileSize(size SizeMB) {
 	opf := WithFileSize(size)
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func SetMaxBackups(maxBackups int) {
 	opf := WithMaxBackups(maxBackups)
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func SetJsonFormatter() {
 	opf := WithJsonFormatter()
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func SetFileName(filePath string) {
 	opf := WithLogFile(filePath)
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func DisableColor() {
 	opf := WithDisableColor()
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func DisableProcess() {
 	opf := WithDisableProcess()
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func DisableRouine() {
 	opf := WithDisableRoutine()
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func DisableCaller() {
 	opf := WithDisableCaller()
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func DisableConsole() {
 	opf := WithDisableConsole()
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 func EnableShowStack(levels ...int) {
 	opf := WithShowStack(levels...)
-	opf(options)
+	opf(getDefaultLogger().getOptions())
 }
 
 /* --------------------------------------------------------------------------------------------------- */
 
 type Option func(*logOptions)
 
+func WithDefault() Option {
+	return func(o *logOptions) {
+		o.isDefault = true
+	}
+}
 func WithLevel(level LogLevel) Option {
 	return func(o *logOptions) {
 		o.level = level
