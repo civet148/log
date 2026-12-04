@@ -52,10 +52,10 @@ func getDefaultLogger() *LoggerImpl {
 		if err != nil {
 			// 如果创建失败，创建一个最基本的logger
 			defaultLogger = &LoggerImpl{}
-			//// 尝试创建一个基本的输出管理器
-			//if manager, err := NewOutputManager(defaultLogger); err == nil {
-			//	defaultLogger.outputManager = manager
-			//}
+			// 尝试创建一个基本的输出管理器
+			if manager, err := NewOutputManager(defaultLogger.getOptions()); err == nil {
+				defaultLogger.outputManager = manager
+			}
 		}
 	})
 	return defaultLogger

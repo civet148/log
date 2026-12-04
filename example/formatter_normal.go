@@ -8,7 +8,7 @@ import (
 )
 
 func init() {
-	log.SetLevel(log.LevelWarn)
+	log.SetLevel(log.LevelTrace)
 	log.EnableShowStack(log.LevelError, log.LevelFatal)
 }
 
