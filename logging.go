@@ -174,8 +174,6 @@ func Panicf(format string, args ...any) {
 // LoggerImpl的方法实现
 
 func (l *LoggerImpl) GetOptions() *logOptions {
-	l.mu.RLock()
-	defer l.mu.RUnlock()
 	return l.outputManager.options
 }
 
