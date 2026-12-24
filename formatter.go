@@ -59,6 +59,7 @@ const (
 	ColorFatal = "\033[35m" // 紫色
 	ColorPanic = "\033[41m" // 红色背景
 	ColorJSON  = "\033[34m" // 蓝色
+	ColorMeta  = "\033[97m" // 亮白色（日志库自带元信息，适配暗黑模式）
 )
 
 // NewColorFormatter 创建彩色格式化器
@@ -90,7 +91,7 @@ func (f *ColorFormatter) Format(level int, message string, metadata *LogMetadata
 
 	// 时间戳
 	timeStr := metadata.Timestamp.Format(DateTimeFormat)
-	parts = append(parts, timeStr)
+	parts = append(parts, f.colorizeMeta(timeStr))
 
 	// 日志级别
 	levelStr := fmt.Sprintf("[%s]", metadata.Level)
@@ -103,31 +104,59 @@ func (f *ColorFormatter) Format(level int, message string, metadata *LogMetadata
 
 	// 进程ID
 	if f.showProcess && metadata.ProcessID != 0 {
-		parts = append(parts, fmt.Sprintf("[PID:%d]", metadata.ProcessID))
+		parts = append(parts, f.colorizeLevel(level, fmt.Sprintf("[PID:%d]", metadata.ProcessID)))
 	}
 
 	// 协程ID
 	if f.showRoutine && metadata.RoutineID != 0 {
-		parts = append(parts, fmt.Sprintf("[GID:%d]", metadata.RoutineID))
+		parts = append(parts, f.colorizeLevel(level, fmt.Sprintf("[GID:%d]", metadata.RoutineID)))
 	}
 
 	// 调用者信息
 	if f.showCaller && metadata.Caller != "" {
-		parts = append(parts, fmt.Sprintf("[CALLER:%s]", metadata.Caller))
+		parts = append(parts, f.colorizeLevel(level, fmt.Sprintf("[CALLER:%s]", metadata.Caller)))
 	}
 
 	// 消息内容
 	parts = append(parts, message)
 	if len(metadata.Fields) > 0 {
-		parts = append(parts, formatFields(metadata.Fields))
+		fieldsStr := formatFields(metadata.Fields)
+		if f.showColor {
+			fieldsStr = f.colorizeLevel(level, fieldTitle) + strings.TrimPrefix(fieldsStr, fieldTitle)
+		}
+		parts = append(parts, fieldsStr)
 	}
 
 	// 打印堆栈
 	if f.showStack && isInSilice(level, f.showStackLevels) {
-		parts = append(parts, fmt.Sprintf("#STACK# %s", getCallStack(6)))
+		stackStr := getCallStack(6)
+		if f.showColor {
+			parts = append(parts, f.colorizeLevel(level, "#STACK#")+" "+stackStr)
+		} else {
+			parts = append(parts, "#STACK# "+stackStr)
+		}
 	}
 
 	return strings.Join(parts, " ")
+}
+
+// colorizeMeta 使用统一颜色渲染日志库自带的元信息
+func (f *ColorFormatter) colorizeMeta(s string) string {
+	if !f.showColor {
+		return s
+	}
+	return ColorMeta + s + f.resetColor
+}
+
+// colorizeLevel 使用当前日志级别的颜色渲染动态内容
+func (f *ColorFormatter) colorizeLevel(level int, s string) string {
+	if !f.showColor {
+		return s
+	}
+	if colorCode := f.getColorCode(level); colorCode != "" {
+		return colorCode + s + f.resetColor
+	}
+	return ColorMeta + s + f.resetColor
 }
 
 // getColorCode 获取级别对应的颜色代码
