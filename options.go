@@ -37,65 +37,57 @@ type logOptions struct {
 	isDefault       bool           //是否为默认日志对象
 }
 
+func setDefaultOptions(opts ...Option) {
+	// 通过 LoggerImpl.SetOptions 应用配置，确保格式化器/输出器同步重建
+	_ = getDefaultLogger().SetOptions(opts...)
+}
+
 func SetOptions(opts ...Option) {
-	for _, opt := range opts {
-		opt(getDefaultLogger().GetOptions())
-	}
+	setDefaultOptions(opts...)
 }
 
 func SetLevel(level LogLevel) {
-	opf := WithLevel(level)
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithLevel(level))
 }
 
 func SetFileSize(size SizeMB) {
-	opf := WithFileSize(size)
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithFileSize(size))
 }
 
 func SetMaxBackups(maxBackups int) {
-	opf := WithMaxBackups(maxBackups)
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithMaxBackups(maxBackups))
 }
 
 func SetJsonFormatter() {
-	opf := WithJsonFormatter()
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithJsonFormatter())
 }
 
 func SetFileName(filePath string) {
-	opf := WithLogFile(filePath)
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithLogFile(filePath))
 }
 
 func DisableColor() {
-	opf := WithDisableColor()
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithDisableColor())
 }
 
 func DisableProcess() {
-	opf := WithDisableProcess()
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithDisableProcess())
 }
 
 func DisableRouine() {
-	opf := WithDisableRoutine()
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithDisableRoutine())
 }
 
 func DisableCaller() {
-	opf := WithDisableCaller()
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithDisableCaller())
 }
 
 func DisableConsole() {
-	opf := WithDisableConsole()
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithDisableConsole())
 }
 
 func EnableShowStack(levels ...int) {
-	opf := WithShowStack(levels...)
-	opf(getDefaultLogger().GetOptions())
+	setDefaultOptions(WithShowStack(levels...))
 }
 
 /* --------------------------------------------------------------------------------------------------- */

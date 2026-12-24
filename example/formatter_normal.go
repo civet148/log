@@ -10,6 +10,7 @@ import (
 func init() {
 	log.SetLevel(log.LevelTrace)
 	log.EnableShowStack(log.LevelError, log.LevelFatal)
+	log.DisableColor()
 }
 
 func main() {

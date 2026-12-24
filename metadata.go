@@ -172,7 +172,7 @@ func getCaller(skip int) string {
 		file = file[idx+1:]
 	}
 
-	return fmt.Sprintf("%s:%d %s()", file, line, getFuncName(pc))
+	return fmt.Sprintf("%s:%d %s", file, line, getFuncName(pc))
 }
 
 // getCallStack 获取调用栈信息(从当前堆栈上一层往上最多取n层函数，用分号分隔)
